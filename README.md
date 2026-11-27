@@ -160,6 +160,7 @@ Full interactive docs at `/docs` once the app is running.
 | `MAX_HISTORY_TURNS` | `8` | conversation turns kept in the model context window |
 
 ## Known limitations
-See `DESIGN_NOTES.md` for the full list (single-replica constraints, no
-ticketing integration, no ingress/TLS, static KB, etc.) and what would change
-at production scale.
+See `DESIGN_NOTES.md` for the full list (single replica, no ticketing
+integration, no public endpoint, DR without data replication, static KB, etc.)
+and what would change at production scale, including the Azure Front Door design
+for external access.

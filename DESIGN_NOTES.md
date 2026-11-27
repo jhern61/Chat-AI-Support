@@ -80,7 +80,7 @@ traffic) are why it isn't in the take-home; the Helm chart only needs a
   sample KB is 15 short articles. A brute-force `(15, 1536) @ (1536,)` matrix
   multiply is microseconds; standing up Azure AI Search or a vector DB for
   this corpus size would be pure overhead. This is explicitly called out as
-  the first thing to change at scale (see Scaling below).
+  the first thing to change at scale (see "What I'd build next").
 - **SQLite on a PersistentVolumeClaim** for conversation turns and
   escalations, instead of Azure SQL/Postgres/Cosmos: durable across pod
   restarts, costs nothing beyond the PVC, and is more than sufficient for a
@@ -159,7 +159,9 @@ told not to assert facts the articles don't contain, so a KB gap produces an
 - **Pod-level network control.** A default-deny NetworkPolicy allows only DNS,
   443 to the private endpoint subnet, and 443 to public IPs (excluding RFC1918)
   for the Entra token exchange.
-- **Container hardening.** Non-root (uid 10001), no privilege escalation.
+- **Container hardening.** Non-root (uid/gid 10001, `fsGroup` for the data
+  volume), no privilege escalation, in a dedicated `support` namespace with Pod
+  Security `baseline` enforced and `restricted` warned.
 - **No side-effecting actions.** The assistant explains policy but cannot
   refund, reset passwords, or delete accounts, so a manipulated conversation
   has no real-world action to trigger.
@@ -199,7 +201,7 @@ deploy identity also needs credentials, which should not be stored secrets.
 **Target design**
 1. **CI on every pull request (no cloud credentials):**
    - `pytest` in mock mode
-   - `terraform fmt -check` and `terraform validate` for each `environments/*` root
+   - `terraform fmt -check` and `terraform validate`, plus a plan per `environments/*.tfvars`
    - `helm lint` and `helm template` against each environment's values
    - container build, plus an image vulnerability scan (for example Trivy)
    - a Terraform plan on PRs, via a read-only identity, posted as a PR comment

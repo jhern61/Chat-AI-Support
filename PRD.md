@@ -18,6 +18,8 @@ with full context — not a dead end.
   password, changing a subscription). The assistant can explain policy but
   not execute account changes.
 - Multi-language support.
+- Public internet exposure. The prototype is reached by port-forward; the
+  intended Azure Front Door design is in DESIGN_NOTES.md.
 - A production-grade ticketing system integration — escalations are modeled
   as records in the assistant's own store, meant to represent the handoff
   point where a real system (Zendesk, Freshdesk, etc.) would take over.
@@ -32,7 +34,10 @@ with full context — not a dead end.
 4. If the assistant doesn't have a confident, policy-compliant answer — the
    KB doesn't cover it, the request needs account-specific data, or it's a
    policy exception requiring human judgment — it says so plainly and
-   creates an escalation record instead of guessing.
+   creates an escalation record instead of guessing. Asking for a human
+   ("talk to a person") always hands off immediately. Questions unrelated to
+   the product get a polite redirect, and ambiguous ones a clarifying
+   question, without opening a ticket.
 5. A support engineer can list open escalations (`GET /escalations`), open
    one to see the full transcript and the reason it was flagged
    (`GET /escalations/{id}`), and update its status as they work it
