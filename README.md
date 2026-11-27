@@ -5,6 +5,8 @@ It answers questions grounded in a knowledge base with citations, keeps
 per-session conversation context, and escalates unresolved or out-of-policy
 questions to a human support queue. See `PRD.md` for product behavior and
 `DESIGN_NOTES.md` for architecture decisions, trade-offs, and limitations.
+![Architecture](docs/architecture.svg)
+
 Architecture diagram: `docs/architecture.svg`. Evidence of the live Azure run:
 `sample-conversations/azure-deployment-run.md` (also as `docs/evidence.pdf`).
 
