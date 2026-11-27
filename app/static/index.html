@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Cloud Support Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+  /* Apply theme before first paint: saved choice, else OS preference */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    var q = new URLSearchParams(location.search).get('theme');   // ?theme=dark|light (screenshots, demos)
+    if (q === 'light' || q === 'dark') t = q;
+    if (t !== 'light' && t !== 'dark') {
+      t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+  /* Material Design 3 tokens (baseline blue palette) */
+  :root {
+    --md-primary: #0b57d0;
+    --md-on-primary: #ffffff;
+    --md-primary-container: #d3e3fd;
+    --md-on-primary-container: #041e49;
+    --md-secondary-container: #dde3ea;
+    --md-on-secondary-container: #151c22;
+    --md-tertiary-container: #ffdcc2;
+    --md-on-tertiary-container: #2d1600;
+    --md-error: #b3261e;
+    --md-surface: #f8f9fa;
+    --md-surface-container: #eef1f5;
+    --md-surface-container-low: #f3f5f8;
+    --md-surface-container-lowest: #ffffff;
+    --md-on-surface: #1f1f1f;
+    --md-on-surface-variant: #444746;
+    --md-outline: #747775;
+    --md-outline-variant: #c4c7c5;
+    --elev-1: 0 1px 2px rgba(0,0,0,.30), 0 1px 3px 1px rgba(0,0,0,.15);
+    --elev-2: 0 1px 2px rgba(0,0,0,.30), 0 2px 6px 2px rgba(0,0,0,.15);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --elev-1: 0 1px 2px rgba(0,0,0,.60), 0 1px 3px 1px rgba(0,0,0,.35);
+    --elev-2: 0 1px 2px rgba(0,0,0,.60), 0 2px 6px 2px rgba(0,0,0,.35);
+    --md-primary: #a8c7fa;
+      --md-on-primary: #062e6f;
+      --md-primary-container: #0842a0;
+      --md-on-primary-container: #d3e3fd;
+      --md-secondary-container: #3c4043;
+      --md-on-secondary-container: #e3e3e3;
+      --md-tertiary-container: #5b3a14;
+      --md-on-tertiary-container: #ffdcc2;
+      --md-error: #f2b8b5;
+      --md-surface: #131314;
+      --md-surface-container: #1e1f20;
+      --md-surface-container-low: #1b1b1c;
+      --md-surface-container-lowest: #0e0e0f;
+      --md-on-surface: #e3e3e3;
+      --md-on-surface-variant: #c4c7c5;
+      --md-outline: #8e918f;
+      --md-outline-variant: #444746;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: Roboto, "Google Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--md-surface);
+    color: var(--md-on-surface);
+    display: flex; flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top app bar */
+  .app-bar {
+    display: flex; align-items: center; gap: 16px;
+    height: 64px; padding: 0 24px;
+    background: var(--md-surface-container);
+    flex: 0 0 auto;
+  }
+  .app-bar .logo {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--md-primary-container); color: var(--md-on-primary-container);
+    display: grid; place-items: center;
+  }
+  .app-bar h1 { font-size: 22px; font-weight: 400; line-height: 28px; margin: 0; }
+  .app-bar .session {
+    margin-left: auto; font-size: 12px; letter-spacing: .4px;
+    color: var(--md-on-surface-variant);
+    background: var(--md-surface-container-lowest);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 8px; padding: 4px 10px;
+  }
+  .app-bar .theme-toggle { margin-left: -4px; }
+
+  .theme-toggle {
+    width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent;
+    color: var(--md-on-surface-variant); display: grid; place-items: center; cursor: pointer;
+  }
+  .theme-toggle:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+  .theme-toggle .sun { display: none; }
+  :root[data-theme="dark"] .theme-toggle .sun { display: block; }
+  :root[data-theme="dark"] .theme-toggle .moon { display: none; }
+
+  main { flex: 1 1 auto; overflow-y: auto; }
+  .container { max-width: 840px; margin: 0 auto; padding: 24px 16px 8px; }
+
+  /* Empty state */
+  .intro { text-align: center; padding: 48px 0 24px; }
+  .intro h2 { font-size: 32px; font-weight: 400; line-height: 40px; margin: 0 0 8px; }
+  .intro p { margin: 0 auto 24px; max-width: 520px; color: var(--md-on-surface-variant); font-size: 16px; line-height: 24px; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  /* Chips */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--md-outline); background: transparent;
+    color: var(--md-on-surface-variant); font: 500 14px/20px inherit; font-family: inherit;
+    cursor: pointer;
+  }
+  button.chip:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+  .chip.static { cursor: default; font-size: 12px; height: 24px; padding: 0 8px; }
+  .chip.tonal { border-color: transparent; background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+  .chip.warn { border-color: transparent; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+
+  /* Messages */
+  #thread { display: flex; flex-direction: column; gap: 16px; }
+  .row { display: flex; gap: 12px; align-items: flex-start; }
+  .row.user { justify-content: flex-end; }
+  .avatar {
+    flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--md-primary-container); color: var(--md-on-primary-container);
+  }
+  .bubble { max-width: min(640px, 85%); padding: 12px 16px; font-size: 14px; line-height: 20px; letter-spacing: .25px; white-space: pre-wrap; }
+  .row.user .bubble {
+    background: var(--md-primary-container); color: var(--md-on-primary-container);
+    border-radius: 20px 20px 4px 20px;
+  }
+  .row.assistant .bubble {
+    background: var(--md-surface-container-lowest); color: var(--md-on-surface);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 4px 20px 20px 20px;
+  }
+  .row.assistant.escalated .bubble { border-left: 4px solid var(--md-error); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; white-space: normal; }
+  .escalation-note {
+    display: flex; gap: 8px; align-items: center; margin-top: 10px; padding: 8px 12px;
+    border-radius: 12px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);
+    font-size: 13px; line-height: 18px; white-space: normal;
+  }
+
+  /* Typing indicator */
+  .typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--md-outline); animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+  /* Composer: outlined text field + filled button */
+  .composer { flex: 0 0 auto; background: var(--md-surface); padding: 8px 16px 20px; }
+  form { max-width: 840px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
+  .field { position: relative; flex: 1; }
+  .field input {
+    width: 100%; height: 56px; padding: 0 16px; font: 400 16px/24px inherit; font-family: inherit;
+    color: var(--md-on-surface); background: var(--md-surface-container-lowest);
+    border: 1px solid var(--md-outline); border-radius: 28px; outline: none;
+  }
+  .field input:hover { border-color: var(--md-on-surface); }
+  .field input:focus { border: 2px solid var(--md-primary); padding: 0 15px; }
+  .field input::placeholder { color: var(--md-on-surface-variant); }
+  .fab {
+    flex: 0 0 56px; width: 56px; height: 56px; border: none; border-radius: 16px;
+    background: var(--md-primary); color: var(--md-on-primary);
+    display: grid; place-items: center; cursor: pointer; box-shadow: var(--elev-1);
+    transition: box-shadow .2s;
+  }
+  .fab:hover { box-shadow: var(--elev-2); }
+  .fab:disabled { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); color: color-mix(in srgb, var(--md-on-surface) 38%, transparent); box-shadow: none; cursor: default; }
+  .footnote { max-width: 840px; margin: 8px auto 0; text-align: center; font-size: 12px; color: var(--md-on-surface-variant); }
+  svg { width: 24px; height: 24px; fill: currentColor; }
+  .chip svg { width: 16px; height: 16px; }
+  .avatar svg { width: 20px; height: 20px; }
+  :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+  @media (max-width: 600px) {
+    .app-bar { padding: 0 16px; }
+    .app-bar .session { display: none; }
+    .intro h2 { font-size: 24px; line-height: 32px; }
+  }
+</style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+    </div>
+    <h1>Cloud Support Assistant</h1>
+    <div class="session" id="session-id"></div>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle light and dark theme" title="Toggle theme">
+      <svg class="moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></svg>
+    </button>
+  </header>
+
+  <main id="scroller">
+    <div class="container">
+      <section class="intro" id="intro">
+        <h2>How can I help you today?</h2>
+        <p>Ask about sync, billing, your account or troubleshooting. Answers come from the support knowledge base, and anything I can't resolve is passed to a human agent.</p>
+        <div class="suggestions" id="suggestions"></div>
+      </section>
+      <div id="thread" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <div class="composer">
+    <form id="chat-form">
+      <div class="field">
+        <input type="text" id="message" placeholder="Ask a question" aria-label="Message" autocomplete="off" />
+      </div>
+      <button type="submit" class="fab" id="send-btn" aria-label="Send">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </form>
+    <div class="footnote">Answers are generated from the support knowledge base and may be incomplete.</div>
+  </div>
+
+<script>
+const sessionId = crypto.randomUUID();
+document.getElementById('session-id').textContent = 'Session ' + sessionId.slice(0, 8);
+document.getElementById('session-id').title = sessionId;
+
+const root = document.documentElement;
+document.getElementById('theme-toggle').addEventListener('click', function () {
+  const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  root.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+});
+if (window.matchMedia) {
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (err) {}
+    if (!saved) root.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+  });
+}
+
+const thread = document.getElementById('thread');
+const intro = document.getElementById('intro');
+const scroller = document.getElementById('scroller');
+const form = document.getElementById('chat-form');
+const input = document.getElementById('message');
+const sendBtn = document.getElementById('send-btn');
+
+const SUGGESTIONS = [
+  'How do I recover a deleted file?',
+  'Why is my sync stuck?',
+  'How do I change my billing plan?',
+  'How do I reset my password?'
+];
+const suggestions = document.getElementById('suggestions');
+SUGGESTIONS.forEach(function (s) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = s;
+  b.addEventListener('click', function () { input.value = s; form.requestSubmit(); });
+  suggestions.appendChild(b);
+});
+
+const ICON_BOT = '<svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
+const ICON_WARN = '<svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>';
+const ICON_DOC = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
+
+function scrollDown() { scroller.scrollTop = scroller.scrollHeight; }
+
+function addMessage(role, text, meta) {
+  intro.style.display = 'none';
+  const row = document.createElement('div');
+  row.className = 'row ' + role + (meta && meta.escalated ? ' escalated' : '');
+  if (role === 'assistant') {
+    const av = document.createElement('div');
+    av.className = 'avatar'; av.innerHTML = ICON_BOT;
+    row.appendChild(av);
+  }
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  if (meta) {
+    const chips = document.createElement('div');
+    chips.className = 'meta';
+    if (meta.confidence) {
+      const c = document.createElement('span');
+      c.className = 'chip static tonal';
+      c.textContent = 'Confidence: ' + meta.confidence;
+      chips.appendChild(c);
+    }
+    (meta.citations || []).forEach(function (cit) {
+      const c = document.createElement('span');
+      c.className = 'chip static';
+      c.innerHTML = ICON_DOC;
+      c.appendChild(document.createTextNode(cit));
+      chips.appendChild(c);
+    });
+    if (chips.childNodes.length) bubble.appendChild(chips);
+    if (meta.escalated) {
+      const n = document.createElement('div');
+      n.className = 'escalation-note';
+      n.innerHTML = ICON_WARN;
+      n.appendChild(document.createTextNode('Escalated to human support. Ticket ' + meta.escalation_id));
+      bubble.appendChild(n);
+    }
+  }
+  row.appendChild(bubble);
+  thread.appendChild(row);
+  scrollDown();
+}
+
+function showTyping() {
+  const row = document.createElement('div');
+  row.className = 'row assistant'; row.id = 'typing-row';
+  const av = document.createElement('div');
+  av.className = 'avatar'; av.innerHTML = ICON_BOT;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  row.appendChild(av); row.appendChild(bubble);
+  thread.appendChild(row);
+  scrollDown();
+}
+function hideTyping() {
+  const t = document.getElementById('typing-row');
+  if (t) t.remove();
+}
+
+form.addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const message = input.value.trim();
+  if (!message) return;
+  addMessage('user', message);
+  input.value = '';
+  sendBtn.disabled = true;
+  showTyping();
+  try {
+    const resp = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, message: message })
+    });
+    hideTyping();
+    if (!resp.ok) {
+      const err = await resp.text();
+      addMessage('assistant', 'Request failed: ' + err);
+      return;
+    }
+    const data = await resp.json();
+    addMessage('assistant', data.answer, {
+      confidence: data.confidence,
+      citations: data.citations,
+      escalated: data.escalated,
+      escalation_id: data.escalation_id
+    });
+  } catch (err) {
+    hideTyping();
+    addMessage('assistant', 'Network error: ' + err.message);
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+  }
+});
+input.focus();
+</script>
+</body>
+</html>

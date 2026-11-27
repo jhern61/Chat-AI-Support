@@ -1,0 +1,7 @@
+fastapi==0.115.4
+uvicorn[standard]==0.32.0
+pydantic==2.9.2
+numpy==2.1.3
+openai==1.54.4
+httpx==0.27.2   # openai 1.54 passes `proxies=` which httpx >= 0.28 removed
+azure-identity==1.19.0

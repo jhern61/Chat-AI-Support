@@ -1,0 +1,11 @@
+output "environment" { value = var.environment }
+output "resource_group_name" { value = azurerm_resource_group.this.name }
+output "aks_cluster_name" { value = module.aks.name }
+output "acr_name" { value = module.acr.name }
+output "acr_login_server" { value = module.acr.login_server }
+output "azure_openai_endpoint" { value = module.openai.endpoint }
+output "azure_openai_chat_deployment" { value = module.openai.chat_deployment }
+output "azure_openai_embedding_deployment" { value = module.openai.embedding_deployment }
+output "app_identity_client_id" { value = module.identity.client_id }
+output "tenant_id" { value = data.azurerm_client_config.current.tenant_id }
+output "private_endpoint_subnet_cidr" { value = local.pe_subnet_cidr }

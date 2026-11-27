@@ -1,0 +1,92 @@
+[
+  {
+    "id": "kb-001",
+    "title": "What is CloudSync?",
+    "category": "Getting Started",
+    "content": "CloudSync is a file synchronization and backup service that keeps files in sync across desktop, mobile, and web clients. Files placed in the CloudSync folder are automatically uploaded and propagated to all devices signed into the same account within seconds under normal network conditions."
+  },
+  {
+    "id": "kb-002",
+    "title": "Supported platforms",
+    "category": "Getting Started",
+    "content": "CloudSync desktop clients are available for Windows 10/11 and macOS 12+. Mobile apps are available for iOS 16+ and Android 11+. A web client is available at app.cloudsync.example for any modern browser (Chrome, Firefox, Edge, Safari)."
+  },
+  {
+    "id": "kb-003",
+    "title": "Pricing plans",
+    "category": "Billing",
+    "content": "CloudSync offers three plans: Free (5 GB storage, 2 devices), Pro ($9.99/month, 1 TB storage, unlimited devices, 30-day version history), and Team ($14.99/user/month, 5 TB pooled storage, shared folders, admin console, 180-day version history). All paid plans include a 14-day free trial. Annual billing gives a 15% discount versus monthly billing."
+  },
+  {
+    "id": "kb-004",
+    "title": "How to downgrade or cancel a subscription",
+    "category": "Billing",
+    "content": "To cancel or downgrade, go to Account Settings > Billing > Manage Plan and select the new plan or 'Cancel Subscription'. Cancellations take effect at the end of the current billing period; you keep paid-plan storage and features until then. Downgrading below your current used storage will not delete files, but new uploads will be blocked once you exceed the new plan's storage limit until you free up space."
+  },
+  {
+    "id": "kb-005",
+    "title": "Refund policy",
+    "category": "Billing",
+    "content": "Monthly subscriptions are not eligible for prorated refunds after a payment has processed. Annual subscriptions may be refunded in full within 14 days of purchase by contacting support. Refund requests outside these windows are evaluated case-by-case by the billing team and are not guaranteed."
+  },
+  {
+    "id": "kb-006",
+    "title": "Sync conflicts and conflicted copies",
+    "category": "Sync & Storage",
+    "content": "If the same file is edited on two devices while one was offline, CloudSync keeps both versions when it detects a conflict: the most recently saved version keeps the original filename, and the older version is renamed to 'filename (conflicted copy, DEVICENAME, DATE).ext'. No data is deleted automatically. Users should manually review and merge conflicted copies."
+  },
+  {
+    "id": "kb-007",
+    "title": "Version history and file recovery",
+    "category": "Sync & Storage",
+    "content": "CloudSync keeps prior versions of changed files for 30 days on the Pro plan and 180 days on the Team plan (Free plan: no version history). To restore a previous version, right-click the file in the web client and choose 'Version History'. Permanently deleted files can be restored from the Trash within 30 days (Pro) or 180 days (Team); after that window, deleted files are not recoverable."
+  },
+  {
+    "id": "kb-008",
+    "title": "Selective sync",
+    "category": "Sync & Storage",
+    "content": "Selective sync lets a user choose which folders are downloaded to a specific device's local disk, while all folders remain available online. It is configured per-device in Desktop App > Preferences > Selective Sync. Files excluded from a device are not deleted from the account, only from that device's local storage."
+  },
+  {
+    "id": "kb-009",
+    "title": "Why is sync slow or stuck",
+    "category": "Troubleshooting",
+    "content": "Common causes of slow or stuck sync: (1) a large number of small files, which increases per-file overhead, (2) antivirus software scanning the sync folder on every change, (3) low available disk space on the receiving device, (4) an unstable or metered network connection, which CloudSync will throttle on by default. Pausing and resuming sync from the system tray/menu bar icon often resolves transient stalls. Persistent stalls lasting more than 24 hours with a stable internet connection are not expected behavior and should be escalated to support with the account's sync log attached."
+  },
+  {
+    "id": "kb-010",
+    "title": "Two-factor authentication setup",
+    "category": "Account & Security",
+    "content": "Two-factor authentication (2FA) can be enabled in Account Settings > Security > Two-Factor Authentication, using an authenticator app (TOTP) or SMS. Once enabled, sign-in requires the account password plus a current 2FA code. Backup codes are generated at setup time and should be stored securely; they are the only way to regain access if the 2FA device is lost and SMS is unavailable."
+  },
+  {
+    "id": "kb-011",
+    "title": "Account recovery when locked out",
+    "category": "Account & Security",
+    "content": "If a user is locked out and has lost both their password and 2FA device, support can initiate identity verification, which requires matching the name and at least two of: billing postal code, last four digits of the payment method on file, or a previously used backup code. Identity verification typically takes 1-3 business days and cannot be expedited, since it exists specifically to prevent account takeover."
+  },
+  {
+    "id": "kb-012",
+    "title": "Data encryption and privacy",
+    "category": "Account & Security",
+    "content": "Files are encrypted in transit using TLS 1.2+ and at rest using AES-256. CloudSync holds the encryption keys for at-rest storage (not zero-knowledge encryption), which allows features like web preview and search but means CloudSync could technically access file contents if compelled by valid legal process. A separate zero-knowledge 'CloudSync Vault' add-on is planned but not yet released as of this knowledge base's last update."
+  },
+  {
+    "id": "kb-013",
+    "title": "Sharing files and folders",
+    "category": "Collaboration",
+    "content": "Any file or folder can be shared via a link (view-only or edit, optionally password-protected and with an expiration date) or by inviting a specific CloudSync account as a collaborator with view or edit permission. Team plan admins can additionally restrict external sharing (to non-organization email addresses) at the workspace level."
+  },
+  {
+    "id": "kb-014",
+    "title": "Release notes - version 4.2 (most recent)",
+    "category": "Release Notes",
+    "content": "Version 4.2 adds: faster initial sync for accounts with over 100,000 files, a redesigned conflict-resolution dialog showing a visual diff for text files, and a fix for a bug where paused sync could silently fail to resume after a sleeping laptop woke up. This is the current released version as of this knowledge base's last update; check the in-app 'About' screen for the exact version installed, since rollout is staged over several days."
+  },
+  {
+    "id": "kb-015",
+    "title": "API access and automation",
+    "category": "Developer",
+    "content": "CloudSync provides a REST API for Team plan accounts to automate file upload, download, and metadata operations, authenticated via OAuth 2.0 access tokens generated in Account Settings > Developer > API Access. The API is rate-limited to 1000 requests per minute per access token. Full API reference documentation is maintained separately from this knowledge base and is not included here."
+  }
+]

@@ -1,0 +1,55 @@
+{{- if .Values.networkPolicy.enabled }}
+# Default deny for the app pod, then allow only what it needs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "support-assistant.fullname" . }}
+  labels:
+    {{- include "support-assistant.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "support-assistant.labels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only pods in this namespace (e.g. a future ingress controller or test pod).
+    # `kubectl port-forward` is not subject to NetworkPolicy.
+    - from:
+        - podSelector: {}
+      ports:
+        - port: {{ .Values.service.targetPort }}
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Azure OpenAI through its private endpoint
+    - to:
+        - ipBlock:
+            cidr: {{ required "networkPolicy.privateEndpointCidr is required" .Values.networkPolicy.privateEndpointCidr }}
+      ports:
+        - protocol: TCP
+          port: 443
+    # Entra ID token exchange (login.microsoftonline.com) is a public endpoint.
+    # Azure network policy cannot match FQDNs, so allow 443 to public IPs only,
+    # excluding all private ranges. FQDN-level egress needs Azure Firewall or
+    # Advanced Container Networking Services (see DESIGN_NOTES.md).
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}

@@ -1,0 +1,68 @@
+image:
+  repository: ""   # set via --set image.repository=<acr>.azurecr.io/support-assistant
+  tag: "latest"
+  pullPolicy: IfNotPresent   # deploy.sh always passes a unique tag, so cached images are never stale
+
+# Single replica by design: both the in-memory session store and the SQLite
+# escalation DB assume one writer. See DESIGN_NOTES.md for the scale-out path.
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClassName: managed-csi
+
+probes:
+  liveness:
+    path: /healthz
+    initialDelaySeconds: 5
+    periodSeconds: 15
+  readiness:
+    path: /readyz
+    initialDelaySeconds: 5
+    periodSeconds: 10
+
+env:
+  AZURE_OPENAI_API_VERSION: "2025-04-01-preview"
+  AZURE_OPENAI_CHAT_DEPLOYMENT: "gpt-5-mini"
+  AZURE_OPENAI_EMBEDDING_DEPLOYMENT: "text-embedding-3-small"
+  MOCK_MODE: "false"
+  # Cosine-similarity cutoff for KB retrieval. text-embedding-3-small scores relevant
+  # question-to-article pairs roughly 0.35-0.65, so this is far lower than a mock-mode threshold.
+  # Tune from the "retrieval top scores" log lines without rebuilding the image.
+  MIN_RELEVANCE_SCORE: "0.40"
+
+# Workload identity: the pod authenticates to Azure OpenAI with a federated
+# managed identity. No API key exists anywhere (key auth is disabled on the account).
+# Set at deploy time from Terraform outputs.
+workloadIdentity:
+  clientId: ""
+
+azureOpenAI:
+  endpoint: ""
+
+# Default-deny NetworkPolicy. privateEndpointCidr = Terraform output private_endpoint_subnet_cidr.
+networkPolicy:
+  enabled: true
+  privateEndpointCidr: "10.20.8.0/24"
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: support-assistant
+description: AI customer support assistant (RAG over a KB, session-scoped chat, human escalation)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

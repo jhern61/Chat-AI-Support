@@ -1,0 +1,8 @@
+# Remote state in Azure Storage is set up by scripts, not by hand:
+#   ./scripts/bootstrap-state.sh     creates the storage account and writes backend/<env>.hcl
+# deploy.sh and cleanup.sh then generate backend_override.tf (below) automatically
+# whenever backend/<env>.hcl exists, replacing the `backend "local" {}` in main.tf.
+# This file only documents what that override contains.
+terraform {
+  backend "azurerm" {}
+}
