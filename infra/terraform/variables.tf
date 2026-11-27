@@ -136,7 +136,7 @@ variable "data_classification" {
 variable "repository" {
   description = "Source repository URL."
   type        = string
-  default     = "https://github.com/jhern/tessera-support-assistant"
+  default     = "https://github.com/jhern61/Chat-AI-Support"
 }
 
 variable "extra_tags" {
