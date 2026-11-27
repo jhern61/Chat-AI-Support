@@ -10,6 +10,28 @@ questions to a human support queue. See `PRD.md` for product behavior and
 Architecture diagram: `docs/architecture.svg`. Evidence of the live Azure run:
 `sample-conversations/azure-deployment-run.md` (also as `docs/evidence.pdf`).
 
+## Knowledge base
+`app/kb_data/articles.json` holds 15 sample articles for a fictional file-sync
+product, CloudSync, mixing FAQs, product docs and release notes:
+
+| Category | Articles |
+|---|---|
+| Getting Started | kb-001 What is CloudSync?, kb-002 Supported platforms |
+| Billing | kb-003 Pricing plans, kb-004 Downgrade or cancel, kb-005 Refund policy |
+| Sync & Storage | kb-006 Sync conflicts, kb-007 Version history and file recovery, kb-008 Selective sync |
+| Troubleshooting | kb-009 Why is sync slow or stuck |
+| Account & Security | kb-010 Two-factor setup, kb-011 Account recovery, kb-012 Encryption and privacy |
+| Collaboration | kb-013 Sharing files and folders |
+| Release Notes | kb-014 Version 4.2 |
+| Developer | kb-015 API access and automation |
+
+At startup `app/kb.py` loads the file and embeds each article with
+`text-embedding-3-small`; each question is matched by cosine similarity and the
+top articles above `MIN_RELEVANCE_SCORE` are passed to the model as grounding.
+Answers cite article ids (`kb-003`). `/readyz` reports the article count once
+loading finishes. To use a different knowledge base, point `KB_PATH` at a JSON
+file with the same shape (`id`, `title`, `category`, `content`).
+
 ## Repo layout
 ```
 app/              FastAPI application (chat API + static UI)
@@ -155,6 +177,7 @@ Full interactive docs at `/docs` once the app is running.
 | `MOCK_MODE` | `false` | `true` runs with no Azure dependency, deterministic responses |
 | `RETRIEVAL_TOP_K` | `4` | KB chunks retrieved per query |
 | `MIN_RELEVANCE_SCORE` | `0.40` (real) / `0.18` (mock) | cosine-similarity floor before a chunk counts as relevant |
+| `KB_PATH` | `app/kb_data/articles.json` | knowledge base file (JSON list of `id`, `title`, `category`, `content`) |
 | `DB_PATH` | `/data/support_assistant.db` | SQLite file location |
 | `SESSION_TTL_SECONDS` | `7200` | in-memory session expiry |
 | `MAX_HISTORY_TURNS` | `8` | conversation turns kept in the model context window |
