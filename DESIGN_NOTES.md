@@ -11,6 +11,62 @@ remote backend with per-environment keys (and ideally per-environment credential
 makes it stricter. See `docs/ENVIRONMENTS.md`, including the DR design and why it
 is warm-standby infrastructure without data replication.
 
+## Disaster recovery
+The `dr` environment is a second full stack in centralus, the paired region of
+prod's eastus2, built from the same Terraform with `environments/dr.tfvars`
+(2 x D2s_v5 across zones 1-3, Standard AKS tier, its own ACR, Azure OpenAI
+account and state). It is a **warm standby**: infrastructure already
+provisioned and tested in another region, so a regional outage means scaling it
+up and moving traffic, not building a platform under pressure.
+
+| | Today | To make it real |
+|---|---|---|
+| Platform | Provisioned and deployable (`./scripts/deploy.sh dr`, guarded by a typed confirmation) | Deploy the same image tag to prod and dr on every release |
+| Data | SQLite on a zonal disk per cluster; **DR starts empty** (RPO = all history) | Azure Database for PostgreSQL with geo-redundant backup or a cross-region replica; Redis for sessions |
+| Traffic | None; port-forward only | Azure Front Door with health-probe failover (below) |
+| Images | Separate ACR per region | Pipeline pushes to both, or ACR geo-replication with a DR private endpoint |
+| Model capacity | Separate Azure OpenAI account and quota | Request quota in both regions ahead of time; it can't be assumed during an outage |
+| Validation | Not rehearsed | Failover game day to measure actual RTO/RPO |
+
+The honest summary: today's DR covers losing the region's *compute*, not its
+*data*. Moving state out of the pod (PostgreSQL + Redis) is the prerequisite for
+both multi-replica scaling and real DR, which is why it's item 1 under "What I'd
+build next". Full detail: `docs/ENVIRONMENTS.md`.
+
+## External access (not built): Azure Front Door
+The demo deliberately has no public endpoint; reviewers reach it with
+`kubectl port-forward`. For real customers the design would be:
+
+```
+Customer -> Azure Front Door Premium (TLS, WAF, custom domain)
+              -- Private Link --> internal load balancer / App Gateway for Containers in AKS (eastus2)
+              -- Private Link --> same in AKS (centralus)          [failover origin]
+```
+
+- **Front Door Premium** terminates TLS on a custom domain (managed
+  certificate) and serves as the single global entry point.
+- **WAF policy** with the Microsoft managed rule set, bot protection, and
+  per-client rate limits on `/chat`. This matters more for an LLM app than a
+  typical site: every request costs model tokens, so abuse is a cost attack.
+- **Private Link origins.** Front Door reaches an internal load balancer (or
+  Application Gateway for Containers) in each cluster over Private Link, so the
+  clusters keep **no public IP** and can't be hit around the WAF.
+- **Health-probe failover.** An origin group with eastus2 at priority 1 and
+  centralus at priority 2, probing `/readyz` (which only passes once the KB is
+  loaded). This is the traffic half of the DR design above.
+- **Authentication.** The customer chat can be anonymous (rate-limited by
+  WAF), but the support-agent endpoints (`/escalations`) must not be. Put them
+  behind Entra ID, for example oauth2-proxy in the cluster or a separate
+  internal-only route, and never expose them through the public Front Door
+  route.
+- **Why not a public LoadBalancer + ingress-nginx?** Simpler, but it puts a
+  public IP on the cluster, gives no global failover, and needs a separate WAF.
+  Front Door covers TLS, WAF and multi-region failover in one managed service.
+
+Cost and setup time (Front Door Premium is roughly $330/month base plus
+traffic) are why it isn't in the take-home; the Helm chart only needs a
+`Service` of type `LoadBalancer` with the internal annotation added to plug in.
+
 ## Stack choices and why
 - **FastAPI + Python**: fastest path to a clean API with typed request/response
   models and automatic OpenAPI docs (`/docs`), and the Azure OpenAI Python SDK
@@ -203,10 +259,10 @@ self-hosted runner.
   one replica to scale.
 - **Private endpoints cost more.** ACR Premium and two private endpoints add a
   fixed monthly cost versus the Basic SKU; worth it here to show the pattern.
-- **No ingress/TLS.** The Helm chart exposes a `ClusterIP` Service, reached
-  via `kubectl port-forward` for this demo, to avoid the cost and setup time
-  of a public LoadBalancer + TLS cert for a take-home. An Ingress with
-  cert-manager is the natural next step for a real public endpoint.
+- **No public endpoint.** The Helm chart exposes a `ClusterIP` Service, reached
+  via `kubectl port-forward` for this demo, to avoid the cost and setup time of
+  a public entry point. The intended design is Azure Front Door with WAF and
+  Private Link origins (see "External access" above).
 - **KB is static and baked into the image.** Loading from a mounted
   ConfigMap/Volume or an external source (SharePoint, Confluence, a CMS)
   would let the KB update without a rebuild — reasonable for a 15-article
@@ -222,10 +278,11 @@ self-hosted runner.
 
 ## What I'd build next, given more time
 1. Redis-backed sessions + Postgres-backed storage, enabling multiple
-   replicas and a real HPA.
+   replicas, a real HPA, and DR with data (geo-redundant PostgreSQL).
 2. A reranking step (or a dedicated vector index) once the KB grows past a
    few hundred articles.
 3. A real ticketing integration for escalations.
-4. An ingress with TLS and basic auth/OAuth in front of the UI.
+4. Azure Front Door Premium (TLS, WAF, rate limits) with Private Link origins in
+   both regions, and Entra ID in front of the support-agent endpoints.
 5. A lightweight eval harness: a fixed set of support questions with expected
    citations/confidence, run against every deployment as a smoke test.
