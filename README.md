@@ -83,9 +83,11 @@ This runs, in order:
    (private endpoint + private DNS zones). The AKS API server and ACR public
    endpoint are restricted to your current public IP (auto-detected).
 2. `az aks get-credentials` — points `kubectl`/`helm` at the new cluster.
-3. Builds the app image and pushes it to the new ACR.
-4. `helm upgrade --install` — deploys the app with a service account
-   federated to a managed identity (no secrets), plus a default-deny
+3. Builds the app image and pushes it to the new ACR, tagged with the git SHA
+   (or SHA + timestamp for an uncommitted tree), so every build is a new tag.
+4. `helm upgrade --install` into the `support` namespace (Pod Security
+   `baseline` enforced, `restricted` warned): a service account federated to a
+   managed identity (no secrets), a PVC for SQLite, and a default-deny
    NetworkPolicy.
 5. Waits for the rollout, then prints the `kubectl port-forward` command to
    reach it.
@@ -113,10 +115,11 @@ curl -s http://localhost:8080/readyz
 `./scripts/capture-evidence.sh dev` runs a set of live checks and writes the output to
 `sample-conversations/evidence/` (plus UI screenshots if Chrome is installed).
 
-See `sample-conversations/azure-deployment-run.md` for a scripted set of
-test conversations to run against the live deployment, including one that
-specifically exercises policy-exception escalation (a case mock mode can't
-meaningfully test — see that test file's docstring).
+`sample-conversations/azure-deployment-run.md` (also `docs/evidence.pdf`) is the
+evidence from the live run: grounded answers, follow-ups, session isolation,
+policy-exception escalation (which mock mode can't meaningfully test), data
+persisting across a pod replacement, and the issues the live run surfaced with
+their fixes.
 
 ## Cleanup
 ```bash
@@ -146,7 +149,7 @@ Full interactive docs at `/docs` once the app is running.
 |---|---|---|
 | `AZURE_OPENAI_ENDPOINT` | — | required unless `MOCK_MODE=true` |
 | `AZURE_OPENAI_API_KEY` | — | optional, local dev only. If unset, Entra ID (workload identity in AKS, `az login` locally) is used |
-| `AZURE_OPENAI_API_VERSION` | `2024-10-21` | |
+| `AZURE_OPENAI_API_VERSION` | `2025-04-01-preview` | needed for the gpt-5 family |
 | `AZURE_OPENAI_CHAT_DEPLOYMENT` | `gpt-5-mini` | must match a deployment name in your Azure OpenAI resource |
 | `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` | `text-embedding-3-small` | same |
 | `MOCK_MODE` | `false` | `true` runs with no Azure dependency, deterministic responses |
